@@ -6,6 +6,7 @@
 import {GoogleGenAI} from '@google/genai';
 import {APP_DEFINITIONS_CONFIG, getSystemPrompt} from '../constants'; // Import getSystemPrompt and APP_DEFINITIONS_CONFIG
 import {InteractionData} from '../types';
+import {callColabGemini} from './colabGeminiService';
 
 const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
 
@@ -99,6 +100,13 @@ ${JSON.stringify(currentInteraction, null, 1)}
 Generate the HTML content for the window's content area only:`;
 
   try {
+    const backendMode = (process.env.NEXUS_GEMINI_BACKEND || 'direct').toLowerCase();
+    if (backendMode === 'colab') {
+      const result = await callColabGemini(fullPrompt);
+      if (result.text) yield result.text;
+      return;
+    }
+
     const response = await ai.models.generateContentStream({
       model: model,
       contents: fullPrompt,
